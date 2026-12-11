@@ -1438,6 +1438,48 @@ footer { border-top:1px solid var(--border);padding:20px 60px;display:flex;justi
   .nav-btn    { display: none; }
 }
 
+/* ========== SOUND TOGGLE ========== */
+.sound-toggle {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 120;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: rgba(13, 21, 38, 0.82);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: var(--mid);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: none;
+  transition: border-color 0.3s, color 0.3s;
+}
+.sound-toggle:hover { border-color: var(--teal); color: var(--teal); }
+.sound-toggle:focus-visible { outline: 2px solid var(--teal); outline-offset: 3px; }
+.sound-bars { display: none; align-items: flex-end; gap: 3px; height: 16px; }
+.sound-bars i {
+  display: block;
+  width: 3px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--teal);
+  animation: soundEq 1.1s ease-in-out infinite;
+}
+.sound-bars i:nth-child(2) { animation-delay: 0.25s; }
+.sound-bars i:nth-child(3) { animation-delay: 0.5s; }
+.sound-bars i:nth-child(4) { animation-delay: 0.15s; }
+@keyframes soundEq { 0%,100% { height: 4px; } 50% { height: 16px; } }
+.sound-toggle.on { border-color: rgba(0, 229, 204, 0.35); }
+.sound-toggle.on .sound-bars { display: flex; }
+.sound-toggle.on .sound-off { display: none; }
+@media (hover: none) { .sound-toggle { cursor: pointer; } }
+@media (max-width: 768px) { .sound-toggle { right: 16px; bottom: 16px; width: 42px; height: 42px; } }
+@media (prefers-reduced-motion: reduce) { .sound-bars i { animation: none; height: 10px; } }
+
 </style>
 </head>
 <body>
@@ -1445,6 +1487,12 @@ footer { border-top:1px solid var(--border);padding:20px 60px;display:flex;justi
 <div id="cursor"></div>
 <div id="cursor-ring"></div>
 <canvas id="bg-canvas"></canvas>
+
+<!-- MUSIC TOGGLE -->
+<button class="sound-toggle" id="sound-toggle" type="button" aria-pressed="false" aria-label="Play background music" title="Play music">
+  <svg class="sound-off" viewBox="0 0 24 24" width="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M23 9l-6 6M17 9l6 6"/></svg>
+  <span class="sound-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+</button>
 
 <!-- NAV -->
 <nav>
@@ -2045,6 +2093,170 @@ document.getElementById('mobileMenu').addEventListener('click', function(e) {
 document.addEventListener('keydown', function(e) {
   if (e.key === 'Escape') closeMenu();
 });
+
+// AMBIENT MUSIC — generated live with the Web Audio API (no audio file).
+// Browsers block sound until the visitor interacts, so it fades in after
+// their first click / tap / key press. The mute choice is remembered.
+(function() {
+  const btn = document.getElementById('sound-toggle');
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!btn || !AC) { if (btn) btn.style.display = 'none'; return; }
+
+  const KEY = 'ss-music';
+  const VOLUME = 0.16;
+  // Am(add9) → Fmaj7 → Cmaj7 → G6, voiced low and soft
+  const CHORDS = [
+    [110.00, 164.81, 246.94, 261.63],
+    [ 87.31, 130.81, 164.81, 220.00],
+    [130.81, 196.00, 246.94, 329.63],
+    [ 98.00, 146.83, 164.81, 246.94]
+  ];
+  const CHIMES = [440.00, 523.25, 587.33, 659.25, 783.99, 880.00];
+
+  let ctx, master, bus, chordTimer, chimeTimer, chordIdx = 0, playing = false;
+  let wantOn = true;
+  try { wantOn = localStorage.getItem(KEY) !== 'off'; } catch (e) {}
+
+  function remember(on) { try { localStorage.setItem(KEY, on ? 'on' : 'off'); } catch (e) {} }
+
+  function setUI(on) {
+    btn.classList.toggle('on', on);
+    btn.setAttribute('aria-pressed', String(on));
+    btn.setAttribute('aria-label', on ? 'Mute background music' : 'Play background music');
+    btn.title = on ? 'Mute music' : 'Play music';
+  }
+
+  function reverbImpulse(seconds) {
+    const len = Math.floor(ctx.sampleRate * seconds);
+    const buf = ctx.createBuffer(2, len, ctx.sampleRate);
+    for (let c = 0; c < 2; c++) {
+      const d = buf.getChannelData(c);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.5);
+    }
+    return buf;
+  }
+
+  function build() {
+    ctx = new AC();
+    master = ctx.createGain();
+    master.gain.value = 0;
+    const comp = ctx.createDynamicsCompressor();
+    master.connect(comp);
+    comp.connect(ctx.destination);
+
+    bus = ctx.createGain();
+    const dry = ctx.createGain(); dry.gain.value = 0.5;
+    const verb = ctx.createConvolver(); verb.buffer = reverbImpulse(4);
+    const wet = ctx.createGain(); wet.gain.value = 0.65;
+    bus.connect(dry); dry.connect(master);
+    bus.connect(verb); verb.connect(wet); wet.connect(master);
+  }
+
+  function playChord(t) {
+    const notes = CHORDS[chordIdx++ % CHORDS.length];
+    const dur = 11;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.Q.value = 0.7;
+    filter.frequency.setValueAtTime(500, t);
+    filter.frequency.linearRampToValueAtTime(1100, t + dur / 2);
+    filter.frequency.linearRampToValueAtTime(500, t + dur);
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(0, t);
+    env.gain.linearRampToValueAtTime(1, t + 3.5);
+    env.gain.setValueAtTime(1, t + dur - 4);
+    env.gain.linearRampToValueAtTime(0, t + dur);
+    filter.connect(env);
+    env.connect(bus);
+    notes.forEach(f => {
+      [['sine', -6], ['triangle', 6]].forEach(([type, detune]) => {
+        const o = ctx.createOscillator();
+        o.type = type;
+        o.frequency.value = f;
+        o.detune.value = detune;
+        const g = ctx.createGain();
+        g.gain.value = 0.045;
+        o.connect(g); g.connect(filter);
+        o.start(t); o.stop(t + dur + 0.1);
+      });
+    });
+  }
+
+  function playChime() {
+    const t = ctx.currentTime + 0.05;
+    const o = ctx.createOscillator();
+    o.type = 'sine';
+    o.frequency.value = CHIMES[Math.floor(Math.random() * CHIMES.length)];
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(0.035, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 2.5);
+    o.connect(g); g.connect(bus);
+    o.start(t); o.stop(t + 2.6);
+  }
+
+  function startLoops() {
+    stopLoops();
+    playChord(ctx.currentTime + 0.05);
+    chordTimer = setInterval(() => playChord(ctx.currentTime + 0.05), 8000);
+    (function nextChime() {
+      chimeTimer = setTimeout(() => { playChime(); nextChime(); }, 1500 + Math.random() * 3000);
+    })();
+  }
+  function stopLoops() { clearInterval(chordTimer); clearTimeout(chimeTimer); }
+
+  function rampTo(value, seconds) {
+    const t = ctx.currentTime;
+    master.gain.cancelScheduledValues(t);
+    master.gain.setValueAtTime(master.gain.value, t);
+    master.gain.linearRampToValueAtTime(value, t + seconds);
+  }
+
+  function play() {
+    if (!ctx) build();
+    const resumed = ctx.resume();
+    if (playing) return resumed;
+    playing = true;
+    startLoops();
+    rampTo(VOLUME, 3);
+    setUI(true);
+    return resumed;
+  }
+
+  function mute() {
+    setUI(false);
+    if (!ctx || !playing) return;
+    playing = false;
+    stopLoops();
+    rampTo(0, 0.6);
+    setTimeout(() => { if (!playing) ctx.suspend(); }, 700);
+  }
+
+  // First interaction anywhere on the page starts the music (unless muted before).
+  const FIRST = ['click', 'touchend', 'keydown'];
+  function stopListening() { FIRST.forEach(ev => document.removeEventListener(ev, onFirst, true)); }
+  function onFirst(e) {
+    if (btn.contains(e.target)) return;          // the button handles itself
+    if (!wantOn) { stopListening(); return; }
+    play().then(() => { if (ctx.state === 'running') stopListening(); });
+  }
+  FIRST.forEach(ev => document.addEventListener(ev, onFirst, true));
+
+  btn.addEventListener('click', () => {
+    stopListening();
+    if (playing) { mute(); wantOn = false; remember(false); }
+    else { play(); wantOn = true; remember(true); }
+  });
+
+  // Pause while the tab is hidden; pick up again on return.
+  document.addEventListener('visibilitychange', () => {
+    if (!ctx || !playing) return;
+    if (document.hidden) { stopLoops(); ctx.suspend(); }
+    else { ctx.resume(); startLoops(); }
+  });
+
+  setUI(false);
+})();
 </script>
 </body>
 </html>
