@@ -302,53 +302,49 @@ footer { position: relative; z-index: 10; }
 }
 .btn-ghost:hover { border-color: var(--teal); color: var(--teal); transform: translateY(-3px); }
 
-.hero-badge {
-  /* position: absolute; */
-  /* bottom: 5px;
-  left: 50%;
-  transform: translateX(-50%); */
+/* HERO STATS BAR */
+.hero-stats {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  width: 100%;
+  max-width: 860px;
+  margin-top: 8px;
+  background: rgba(13, 21, 38, 0.72);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  opacity: 0;
+  animation: fadeIn 1s 1.1s forwards;
+}
+.hero-stat {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 14px;
-  opacity: 0;
-  animation: fadeIn 1s 1.2s forwards;
-  z-index: 2;
-  margin-top: 8px;
+  gap: 6px;
+  padding: 22px 16px 20px;
+  text-align: center;
 }
-.hero-badge-row1 {
-  display: flex;
-  gap: 14px;
-  /* flex-wrap: nowrap; */
-}
-.hero-badge-row2 {
-  display: flex;
-  justify-content: center;
-}
-
-.stat-pill {
-  display:  inline-flex;
-  align-items: center;
-  gap: 12px;
-  background: var(--card);
-  border: 1px solid var(--border);
-  backdrop-filter: blur(16px);
-  border-radius: 60px;
-  padding: 12px 28px;
-  animation: float 4s ease-in-out infinite;
-  white-space: nowrap;
-}
-.stat-pill:nth-child(2) { animation-delay: 0.8s; }
-.stat-pill:nth-child(3) { animation-delay: 1.6s; }
-.stat-num-pill {
+.hero-stat + .hero-stat { border-left: 1px solid var(--border); }
+.hero-stat-val {
   font-family: 'Bebas Neue', sans-serif;
-  font-size: 1.5rem;
+  font-size: 2.6rem;
   line-height: 1;
+  letter-spacing: 1px;
   color: var(--orange);
 }
-.stat-pill:nth-child(2) .stat-num-pill { color: var(--teal); }
-.stat-pill:nth-child(3) .stat-num-pill { color: var(--yellow); }
-.stat-label-pill { font-size: 0.78rem; color: var(--mid); line-height: 1.3; max-width: none; font-weight: 600;white-space: nowrap; }
+.hero-stat:nth-child(2) .hero-stat-val { color: var(--teal); }
+.hero-stat:nth-child(3) .hero-stat-val { color: var(--yellow); }
+.hero-stat:nth-child(4) .hero-stat-val { color: var(--white); }
+.hero-stat-label {
+  font-size: 0.85rem;
+  font-weight: 500;
+  line-height: 1.35;
+  color: #B4BCCB;
+  max-width: 16ch;
+}
 
 @keyframes float {
   0%,100% { transform: translateY(0px); }
@@ -1195,7 +1191,12 @@ footer { border-top:1px solid var(--border);padding:20px 60px;display:flex;justi
     margin-bottom: 24px;
     padding: 0 8px;
   }
-  .hero-badge { display: none; }
+  .hero-stats { grid-template-columns: repeat(2, 1fr); border-radius: 14px; }
+  .hero-stat { padding: 16px 10px 14px; }
+  .hero-stat:nth-child(3) { border-left: none; }
+  .hero-stat:nth-child(n+3) { border-top: 1px solid var(--border); }
+  .hero-stat-val { font-size: 2rem; }
+  .hero-stat-label { font-size: 0.78rem; }
   .scroll-hint { font-size: 0.6rem; letter-spacing: 2px; }
 
   /* TICKER */
@@ -1312,7 +1313,7 @@ footer { border-top:1px solid var(--border);padding:20px 60px;display:flex;justi
   .skills-grid { grid-template-columns: repeat(3, 1fr); }
   #projects, #contact { padding: 60px 40px; }
   #skills { padding: 60px 40px; }
-  .hero-badge { display: none; }
+  .hero-stat-val { font-size: 2.2rem; }
 }
 
 /* HAMBURGER */
@@ -1497,28 +1498,23 @@ footer { border-top:1px solid var(--border);padding:20px 60px;display:flex;justi
     </div> -->
   </div>
 
-  <!-- Pills above scroll hint -->
-  <!-- Replace your hero-badge div with this -->
-  <div class="hero-badge">
-    <div class="hero-badge-row1">
-      <div class="stat-pill">
-        <span class="stat-num-pill">9+</span>
-        <span class="stat-label-pill">Years Helping Teams Ship</span>
-      </div>
-      <div class="stat-pill">
-        <span class="stat-num-pill">3</span>
-        <span class="stat-label-pill">Domains of Real Experience</span>
-      </div>
-      <div class="stat-pill">
-        <span class="stat-num-pill">1</span>
-        <span class="stat-label-pill">Goal — Quality for Everyone</span>
-      </div>
+  <!-- Stats bar -->
+  <div class="hero-stats">
+    <div class="hero-stat">
+      <span class="hero-stat-val">9+</span>
+      <span class="hero-stat-label">Years helping teams ship</span>
     </div>
-    <div class="hero-badge-row2">
-      <div class="stat-pill">
-        <span class="stat-num-pill">🚀</span>
-        <span class="stat-label-pill">Automation First Approach</span>
-      </div>
+    <div class="hero-stat">
+      <span class="hero-stat-val">3</span>
+      <span class="hero-stat-label">Domains of real experience</span>
+    </div>
+    <div class="hero-stat">
+      <span class="hero-stat-val">1</span>
+      <span class="hero-stat-label">Goal: quality for everyone</span>
+    </div>
+    <div class="hero-stat">
+      <span class="hero-stat-val">1st</span>
+      <span class="hero-stat-label">Automation-first approach</span>
     </div>
   </div>
 
