@@ -479,8 +479,8 @@ footer { position: relative; z-index: 10; }
 #about {
   padding: 60px 60px;
   display: grid;
-  grid-template-columns: 1160px 1fr;
-  gap: 160px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
   align-items: start;
 }
 
@@ -749,7 +749,7 @@ footer { position: relative; z-index: 10; }
 .orbit-ring-2 { width:320px;height:320px;margin:-160px 0 0 -160px;border-color:rgba(0,229,204,0.2);animation-duration:20s;animation-direction:reverse; }
 .orbit-ring-3 { width:460px;height:460px;margin:-230px 0 0 -230px;border-color:rgba(255,210,63,0.15);animation-duration:30s; }
 @keyframes orbitSpin { from{transform:rotateZ(0deg) rotateX(70deg)} to{transform:rotateZ(360deg) rotateX(70deg)} }
-.skills-grid { display:grid;grid-template-columns:repeat(4,1fr);gap:2px;max-width:1100px;margin:auto; }
+.skills-grid { display:grid;grid-template-columns:repeat(4,1fr);gap:2px;max-width:1100px;width:100%;margin:0 auto; }
 .skill-cell {
   background: var(--card); border: 1px solid var(--border);
   padding: 28px 24px;
@@ -1438,6 +1438,35 @@ footer { border-top:1px solid var(--border);padding:20px 60px;display:flex;justi
   .nav-btn    { display: none; }
 }
 
+/* ========== FLUID TEXT WRAPPING ========== */
+/* Headings break into even lines (no lone last word); paragraphs avoid orphans. */
+h1, h2, h3, .hero-sub, .contact-sub, .pf-title, .pc-title { text-wrap: balance; }
+p { text-wrap: pretty; }
+/* About: centred block, readable line length that adapts to the screen. */
+.about-right { width: 100%; max-width: 920px; margin: 0 auto; }
+.about-para { max-width: 72ch; font-size: clamp(0.92rem, 0.85rem + 0.25vw, 1.05rem); }
+
+/* ========== ONE SECTION PER SCREEN ========== */
+/* Nav links land on a section that fills the screen exactly: its top sits
+   just below the fixed nav and the next section's heading stays out of view.
+   Longer sections simply scroll. svh = the visible height on mobile browsers. */
+#about, #skills, #projects, #contact {
+  min-height: 100vh;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding-top: 112px;
+  padding-bottom: 64px;
+}
+#contact { align-items: center; }
+@media (max-width: 1024px) {
+  #about, #skills, #projects, #contact { padding-top: 104px; padding-bottom: 56px; }
+}
+@media (max-width: 768px) {
+  #about, #skills, #projects, #contact { padding-top: 92px; padding-bottom: 48px; }
+}
+
 /* ========== SOUND TOGGLE ========== */
 .sound-toggle {
   position: fixed;
@@ -1588,7 +1617,7 @@ footer { border-top:1px solid var(--border);padding:20px 60px;display:flex;justi
     </h2>
 
     <p class="about-para reveal d3">
-      I'm a <strong>Quality Engineer evolved into an SDET and Test Architect</strong> with <span class="hl-o">9+ years</span> of experience delivering end-to-end quality engineering solutions across enterprise applications, data platforms, and modern CI/CD ecosystems.My expertise spans both
+      I'm a <strong>Quality Engineer evolved into an SDET and Test Architect</strong> with <span class="hl-o">9+ years</span> of experience delivering end-to-end quality engineering solutions across enterprise applications, data platforms, and modern CI/CD ecosystems. My expertise spans both
       <strong>Manual and Automation Testing, including functional testing, API testing, database validation, ETL testing, and scalable automation framework development.</strong>
     </p>
     <p class="about-para reveal d5">
